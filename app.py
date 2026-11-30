@@ -11,7 +11,16 @@ from db import get_rows, get_one, run_command
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "change-this-in-the-env-file")
+
+# The secret key signs the login cookies. If it is missing, stop with a clear message.
+# (A default key that everyone knows would let anyone fake a login.)
+secret_key = os.getenv("SECRET_KEY")
+if secret_key is None or secret_key == "":
+    raise SystemExit("SECRET_KEY is missing. Add it to the .env file.")
+app.secret_key = secret_key
+
+# The login cookie is not sent along when another website sends the browser here
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 
 # =====================================================
@@ -127,8 +136,10 @@ def check_transaction_form(form):
     except ValueError:
         return "Amount must be a number."
 
-    if amount <= 0:
-        return "Amount must be more than 0."
+    # The database column holds up to 99 999 999.99, so we stop big numbers here.
+    # Writing it this way also catches "nan" and "inf".
+    if not (amount > 0 and amount <= 10000000):
+        return "Amount must be between 0.01 and 10 000 000 kr."
 
     if form["type"] != "income" and form["type"] != "expense":
         return "Pick income or expense."
@@ -408,8 +419,8 @@ def budget():
         except ValueError:
             limit = 0
 
-        if limit <= 0:
-            flash("The budget must be more than 0.")
+        if not (limit > 0 and limit <= 10000000000):
+            flash("The budget must be between 1 and 10 000 000 000 kr.")
             return redirect("/budget")
 
         # If the user already has a budget, update it. If not, create it.

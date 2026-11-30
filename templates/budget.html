@@ -42,7 +42,7 @@
     <form class="box" method="post">
 
       <label for="limit">How much do you want to spend each month? (kr)</label>
-      <input id="limit" name="limit" type="number" min="1" step="1" value="{{ limit_value }}" required>
+      <input id="limit" name="limit" type="number" min="1" max="10000000000" step="1" value="{{ limit_value }}" required>
       <p class="hint" id="preview"></p>
 
       {% if has_budget %}

@@ -1,4 +1,11 @@
 venv/
+# Python environments (big, and each computer makes its own)
+venv/
+.venv/
+
+# Python leftovers
 __pycache__/
 *.pyc
-.env.example
+
+# Database backups
+*.sql.gz
