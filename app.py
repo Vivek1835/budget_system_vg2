@@ -2,6 +2,7 @@
 # Each "@app.route" is one page. The function under it runs when someone opens that page.
 
 import os
+import requests
 import datetime
 # Load environment variables before creating the Flask application.
 from dotenv import load_dotenv
@@ -460,6 +461,40 @@ def budget():
         percent_used=calculate_percent(expenses, budget_limit),
     )
 
+# =====================================================
+# NEWS PAGE
+# =====================================================
+
+@app.route("/news")
+def news():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    # The ticker is the short name of a stock, like AAPL. It can be empty.
+    ticker = request.args.get("ticker", "").strip().upper()
+
+    articles = []
+    error = ""
+
+    # The key is in the .env file. It is never written in the code.
+    parameters = {"limit": 20, "apiKey": os.getenv("MASSIVE_API_KEY", "")}
+    if ticker != "":
+        parameters["ticker"] = ticker
+
+    try:
+        response = requests.get(
+            "https://api.massive.com/v2/reference/news",
+            params=parameters,
+            timeout=10,
+        )
+        if response.status_code == 200:
+            articles = response.json().get("results", [])
+        else:
+            error = "The news service answered with error " + str(response.status_code) + "."
+    except (requests.RequestException, ValueError):
+        error = "Could not get the news. Try again in a minute."
+
+    return render_template("news.html", articles=articles, ticker=ticker, error=error)
 
 # =====================================================
 # START THE WEBSITE

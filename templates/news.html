@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News - SmartBudget</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- Menu -->
+  <header class="menu">
+    <a class="logo" href="/"><span class="logo-mark"></span>SmartBudget</a>
+    <nav class="links">
+      <a href="/">Overview</a>
+      <a href="/transactions">Transactions</a>
+      <a href="/add">Add</a>
+      <a href="/budget">Budget</a>
+      <a href="/news" class="active">News</a>
+    </nav>
+    <div class="menu-right">
+      <select id="theme" aria-label="Theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="green">Green</option>
+        <option value="pink">Pink</option>
+      </select>
+      <div class="avatar">{{ session["username"][0]|upper }}</div>
+      <span class="who">{{ session["username"] }}</span>
+      <a href="/logout">Log out</a>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <h1>Market news</h1>
+    <p class="subtitle">News about stocks and trading. This is news only, not financial advice.</p>
+
+    <!-- Search for one stock. Leave it empty to see all market news. -->
+    <form class="box" method="get" action="/news">
+      <label for="ticker">Ticker (like AAPL, TSLA or MSFT)</label>
+      <input id="ticker" name="ticker" type="text" value="{{ ticker }}" maxlength="10">
+      <button class="button" type="submit">Show news</button>
+    </form>
+
+    <!-- If something went wrong -->
+    {% if error %}
+      <p class="warning">{{ error }}</p>
+    {% endif %}
+
+    <!-- One box for every news article -->
+    {% for a in articles %}
+      <section class="box">
+        <small>
+          {% if a.publisher %}{{ a.publisher.name }}{% endif %}
+          {% if a.published_utc %} · {{ a.published_utc[:10] }}{% endif %}
+        </small>
+
+        <h2>
+          {% if a.article_url and a.article_url.startswith("http") %}
+            <a href="{{ a.article_url }}" target="_blank" rel="noopener noreferrer">{{ a.title }}</a>
+          {% else %}
+            {{ a.title }}
+          {% endif %}
+        </h2>
+
+        {% if a.description %}
+          <p>{{ a.description }}</p>
+        {% endif %}
+
+        {% for t in a.tickers %}
+          <span class="tag">{{ t }}</span>
+        {% endfor %}
+      </section>
+    {% else %}
+      {% if not error %}
+        <p class="empty">No news found.</p>
+      {% endif %}
+    {% endfor %}
+
+  </main>
+
+  <script src="/static/theme.js"></script>
+  <script src="/static/common.js"></script>
+</body>
+</html>
