@@ -3,7 +3,9 @@
 # They come from the .env file.
 
 import os
+# PyMySQL provides the MySQL/MariaDB database connection implementation.
 import pymysql
+# Load database settings from the environment file.
 from dotenv import load_dotenv
 
 load_dotenv()

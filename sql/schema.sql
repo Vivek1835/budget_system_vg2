@@ -5,11 +5,13 @@
 CREATE DATABASE IF NOT EXISTS smartbudget CHARACTER SET utf8mb4;
 USE smartbudget;
 
+-- Remove previous application tables before recreating the schema.
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS budgets;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
 
+-- Stores login credentials; usernames are unique.
 CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(50) UNIQUE NOT NULL,
@@ -23,6 +25,7 @@ CREATE TABLE categories (
 );
 
 CREATE TABLE transactions (
+  -- References identify the owner and category of each financial entry.
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
   category_id INT NOT NULL,

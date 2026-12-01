@@ -1,7 +1,9 @@
 // transactions.js - search and filter the list without loading the page again.
+// It combines the selected transaction type with the search text.
 
 var searchBox = document.getElementById("search");
 var rows = document.querySelectorAll(".transaction-row");
+// Cache filter controls and result elements for repeated updates.
 var filterButtons = document.querySelectorAll(".filter-button");
 var countText = document.getElementById("count");
 var noResults = document.getElementById("no-results");
@@ -11,6 +13,7 @@ var currentFilter = "all";
 
 // Show the rows that fit the search text and the chosen filter
 function updateList() {
+  // Normalize the search text so matching ignores letter case.
   var searchText = searchBox.value.toLowerCase();
   var shown = 0;
 

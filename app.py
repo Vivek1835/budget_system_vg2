@@ -3,9 +3,13 @@
 
 import os
 import datetime
+# Load environment variables before creating the Flask application.
 from dotenv import load_dotenv
+# Flask supplies routing, templates, request data, sessions and flash messages.
 from flask import Flask, render_template, request, redirect, session, flash
+# Werkzeug provides password hashing and verification helpers.
 from werkzeug.security import generate_password_hash, check_password_hash
+# Database helpers keep SQL and connection handling out of the route functions.
 from db import get_rows, get_one, run_command
 
 load_dotenv()
@@ -162,6 +166,7 @@ def check_transaction_form(form):
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    # On POST, validate and create the account; on GET, show the registration form.
     if request.method == "POST":
         username = request.form["username"].strip()
         password = request.form["password"]
@@ -204,6 +209,7 @@ def register():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    # On POST, verify credentials and create the session; on GET, show the login form.
     if request.method == "POST":
         username = request.form["username"].strip()
         password = request.form["password"]
@@ -229,6 +235,7 @@ def login():
 
 @app.route("/logout")
 def logout():
+    # Remove all session data so the current user is logged out.
     session.clear()
     return redirect("/login")
 
@@ -300,6 +307,7 @@ def dashboard():
 
 @app.route("/transactions")
 def transactions():
+    # Require login and pass a list of recent transaction records to the template.
     if "user_id" not in session:
         return redirect("/login")
 
@@ -311,6 +319,7 @@ def transactions():
 
 @app.route("/add", methods=["GET", "POST"])
 def add():
+    # Require login, validate submitted data, and save a new transaction.
     if "user_id" not in session:
         return redirect("/login")
 
@@ -346,6 +355,7 @@ def add():
 
 @app.route("/edit/<int:transaction_id>", methods=["GET", "POST"])
 def edit(transaction_id):
+    # Load only the current user's transaction and update it after validation.
     if "user_id" not in session:
         return redirect("/login")
     user_id = session["user_id"]
@@ -395,6 +405,7 @@ def edit(transaction_id):
 
 @app.route("/delete/<int:transaction_id>", methods=["POST"])
 def delete(transaction_id):
+    # Require login and delete only a transaction owned by the current user.
     if "user_id" not in session:
         return redirect("/login")
 
@@ -409,6 +420,7 @@ def delete(transaction_id):
 
 @app.route("/budget", methods=["GET", "POST"])
 def budget():
+    # Require login, save a submitted monthly limit, or show the budget form.
     if "user_id" not in session:
         return redirect("/login")
     user_id = session["user_id"]

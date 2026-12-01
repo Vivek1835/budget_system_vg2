@@ -1,4 +1,5 @@
 // common.js - small things that every page uses.
+// This script handles temporary flash messages and password visibility controls.
 
 
 // ---------- Messages hide by themselves after 5 seconds ----------
@@ -6,6 +7,7 @@
 var messages = document.querySelectorAll(".message");
 
 function hideLater(message) {
+  // Schedule one flash message to disappear after five seconds.
   setTimeout(function () {
     message.style.display = "none";
   }, 5000);

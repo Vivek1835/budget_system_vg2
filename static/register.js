@@ -2,10 +2,12 @@
 // The server checks everything again, so this is only to help the user.
 
 var form = document.getElementById("signup-form");
+// Read the username, password and confirmation input elements.
 var username = document.getElementById("username");
 var password = document.getElementById("password");
 var confirmBox = document.getElementById("confirm");
 
+// Read the hint and strength elements that validation updates.
 var usernameHint = document.getElementById("username-hint");
 var passwordHint = document.getElementById("password-hint");
 var confirmHint = document.getElementById("confirm-hint");
@@ -14,6 +16,7 @@ var strengthFill = document.getElementById("strength-fill");
 
 // Show a hint text in green (ok) or orange (bad)
 function showHint(hint, text, isOk) {
+  // Replace the hint text and select the successful or unsuccessful style.
   hint.textContent = text;
   if (isOk) {
     hint.className = "hint ok";
@@ -25,9 +28,12 @@ function showHint(hint, text, isOk) {
 
 // Username: 3 to 30 characters, only letters, numbers and _
 function checkUsername() {
+  // Remove surrounding whitespace before applying the username rules.
   var text = username.value.trim();
+  // This expression permits only letters, digits and underscores.
   var onlyLetters = /^[A-Za-z0-9_]+$/;
 
+  // Show the normal requirement hint while the field is empty.
   if (text.length === 0) {
     usernameHint.className = "hint";
     usernameHint.textContent = "3 to 30 characters. Letters, numbers and _";
@@ -53,9 +59,11 @@ function checkUsername() {
 
 // Password: counts points. More points = stronger password.
 function checkPassword() {
+  // Start from no strength points for an empty or short password.
   var text = password.value;
   var points = 0;
 
+  // Add points for length, digits, mixed letter case and symbols.
   if (text.length >= 8) {
     points = points + 1;
   }
@@ -75,6 +83,7 @@ function checkPassword() {
   // Draw the strength bar
   strengthFill.style.width = (points * 20) + "%";
 
+  // Select a strength-bar color based on the number of points.
   if (points <= 2) {
     strengthFill.style.background = "var(--warning-text)";
   } else if (points <= 3) {
@@ -106,11 +115,13 @@ function checkPassword() {
 
 // The second password box must be the same as the first
 function checkConfirm() {
+  // Require the confirmation field to contain a value.
   if (confirmBox.value.length === 0) {
     confirmHint.className = "hint";
     confirmHint.textContent = "Write the same password again.";
     return false;
   }
+  // Compare the confirmation exactly with the original password.
   if (confirmBox.value !== password.value) {
     showHint(confirmHint, "The two passwords are not the same.", false);
     return false;
@@ -122,6 +133,7 @@ function checkConfirm() {
 
 
 username.addEventListener("input", checkUsername);
+// Recheck password strength and confirmation whenever password text changes.
 password.addEventListener("input", function () {
   checkPassword();
   if (confirmBox.value.length > 0) {

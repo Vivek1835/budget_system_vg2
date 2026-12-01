@@ -1,6 +1,7 @@
 /* ============ THEMES ============ */
 /* A theme is just a list of colours. The default theme is light. */
 /* --c1 to --c6 are the colours of the categories. */
+/* Each body theme overrides the CSS variables used throughout the page. */
 
 body {
   --bg: #eef3f6;
