@@ -16,7 +16,7 @@ This is my school project for Informasjonsteknologi Vg2 at Kuben vgs, autumn 202
 |---|---|
 | ![Overview](docs/overview.png) | ![Add](docs/add.png) |
 
-| News | Dark theme |
+| News, Dark theme | Transactions, Dark theme |
 |---|---|
 | ![News, Dark theme](docs/news.png) | ![Transactions, Dark theme](docs/transactions.png) |
 
