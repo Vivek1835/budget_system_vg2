@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stocks - SmartBudget</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- Menu -->
+  <header class="menu">
+    <a class="logo" href="/"><span class="logo-mark"></span>SmartBudget</a>
+    <nav class="links">
+      <a href="/">Overview</a>
+      <a href="/transactions">Transactions</a>
+      <a href="/add">Add</a>
+      <a href="/budget">Budget</a>
+      <a href="/news">News</a>
+      <a href="/stocks" class="active">Stocks</a>
+    </nav>
+    <div class="menu-right">
+      <select id="theme" aria-label="Theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="green">Green</option>
+        <option value="pink">Pink</option>
+      </select>
+      <div class="avatar">{{ session["username"][0]|upper }}</div>
+      <span class="who">{{ session["username"] }}</span>
+      <a href="/logout">Log out</a>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <h1>Stocks</h1>
+    <p class="subtitle">Share prices from the last weeks. This is information only, not financial advice.</p>
+
+    <!-- Search for one stock -->
+    <form class="box" method="get" action="/stocks">
+      <label for="ticker">Ticker (like AAPL, TSLA or MSFT)</label>
+      <input id="ticker" name="ticker" type="text" value="{{ ticker }}" maxlength="10">
+      <button class="button" type="submit">Show stock</button>
+
+      <p>
+        {% for t in popular %}
+          {% if t == ticker %}
+            <span class="tag"><strong>{{ t }}</strong></span>
+          {% else %}
+            <a class="tag" href="/stocks?ticker={{ t }}">{{ t }}</a>
+          {% endif %}
+        {% endfor %}
+      </p>
+    </form>
+
+    <!-- If something went wrong -->
+    {% if error %}
+      <p class="warning">{{ error }}</p>
+    {% endif %}
+
+    {% if latest %}
+
+      <h2>{{ ticker }}</h2>
+
+      <!-- The numbers -->
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Last close ({{ latest.date }})</div>
+          <div class="stat-value">{{ latest.close_text }}</div>
+        </div>
+        <div class="stat {% if change_text != '-' %}{% if change_up %}stat-income{% else %}stat-expense{% endif %}{% endif %}">
+          <div class="stat-label">Change from the day before</div>
+          <div class="stat-value">{{ change_text }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">High / Low that day</div>
+          <div class="stat-value">{{ latest.high_text }} / {{ latest.low_text }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Volume (shares traded)</div>
+          <div class="stat-value">{{ latest.volume_text }}</div>
+        </div>
+      </div>
+
+      <!-- The chart: one line through the closing prices -->
+      {% if points %}
+        <section class="box">
+          <h2>Closing price, last {{ chart_count }} trading days</h2>
+          <svg viewBox="0 0 600 160" style="width: 100%; height: auto" role="img" aria-label="Line chart of the closing price">
+            <polyline points="{{ points }}" fill="none"
+                      style="stroke: var(--main); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round"></polyline>
+          </svg>
+          <small>{{ chart_start }} to {{ chart_end }} · Lowest close {{ chart_low }} · Highest close {{ chart_high }}</small>
+        </section>
+      {% endif %}
+
+      <!-- The latest days as a list -->
+      <section class="box">
+        <h2>Latest days</h2>
+        {% for d in rows %}
+          <div class="row">
+            <div class="row-text">
+              {{ d.date }}<br>
+              <small>Open {{ d.open_text }} · High {{ d.high_text }} · Low {{ d.low_text }} · Volume {{ d.volume_text }}</small>
+            </div>
+            <div class="amount">{{ d.close_text }}</div>
+          </div>
+        {% endfor %}
+      </section>
+
+    {% endif %}
+
+    <p><small>Price data from Massive. It can be delayed (some plans only have end of day prices) and is saved for 5 minutes.</small></p>
+
+  </main>
+
+  <script src="/static/theme.js"></script>
+  <script src="/static/common.js"></script>
+</body>
+</html>

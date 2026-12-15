@@ -496,6 +496,222 @@ def news():
 
     return render_template("news.html", articles=articles, ticker=ticker, error=error)
 
+
+# =====================================================
+# STOCKS PAGE
+# =====================================================
+ 
+# The prices are saved here for 5 minutes, so we do not ask Massive too often.
+stock_cache = {}
+ 
+POPULAR_STOCKS = ["AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "GOOGL", "META"]
+ 
+ 
+def ticker_is_ok(ticker):
+    # A ticker is 1 to 10 characters: capital letters, numbers, a dot or a dash (like BRK.B)
+    allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"
+ 
+    if len(ticker) < 1 or len(ticker) > 10:
+        return False
+ 
+    for letter in ticker:
+        if letter not in allowed:
+            return False
+ 
+    return True
+ 
+ 
+def format_price(number):
+    # 123.456 becomes "123.46"
+    return "{:.2f}".format(number)
+ 
+ 
+def short_number(number):
+    # 5200000 becomes "5.2M"
+    if number >= 1000000000:
+        return "{:.1f}B".format(number / 1000000000)
+    if number >= 1000000:
+        return "{:.1f}M".format(number / 1000000)
+    if number >= 1000:
+        return "{:.1f}K".format(number / 1000)
+    return str(int(number))
+ 
+ 
+def get_stock_days(ticker):
+    # Returns two things: a list of days (oldest first), and an error text ("" if all is fine).
+ 
+    # The key is in the .env file. It is never written in the code.
+    api_key = os.getenv("MASSIVE_API_KEY", "")
+    if api_key == "":
+        return [], "The key is missing. Add MASSIVE_API_KEY to the .env file."
+ 
+    # Use the saved prices if they are less than 5 minutes old
+    if ticker in stock_cache:
+        saved_time, saved_days = stock_cache[ticker]
+        if time.time() - saved_time < 300:
+            return saved_days, ""
+ 
+    # We ask for the last 60 days. That is about 40 trading days (no weekends or holidays).
+    today = datetime.date.today()
+    start = today - datetime.timedelta(days=60)
+    url = "https://api.massive.com/v2/aggs/ticker/" + ticker + "/range/1/day/" + str(start) + "/" + str(today)
+ 
+    parameters = {"adjusted": "true", "sort": "asc", "limit": 120, "apiKey": api_key}
+ 
+    # We never show the real error text to the user, because it can contain the key.
+    try:
+        response = requests.get(url, params=parameters, timeout=10)
+    except requests.RequestException:
+        return [], "Could not reach the price service. Try again in a minute."
+ 
+    if response.status_code == 401 or response.status_code == 403:
+        return [], "The price service did not accept the key. Check MASSIVE_API_KEY and your plan."
+    if response.status_code == 429:
+        return [], "Too many requests. Wait a minute and try again."
+    if response.status_code != 200:
+        return [], "The price service had a problem (error " + str(response.status_code) + ")."
+ 
+    try:
+        data = response.json()
+    except ValueError:
+        return [], "The price service sent something we could not read."
+ 
+    # Every "bar" is one day: o = open, h = high, l = low, c = close, v = volume, t = time
+    days = []
+    for bar in data.get("results") or []:
+        try:
+            moment = datetime.datetime.fromtimestamp(bar["t"] / 1000, datetime.timezone.utc)
+            day = {
+                "date": moment.strftime("%Y-%m-%d"),
+                "open": float(bar["o"]),
+                "high": float(bar["h"]),
+                "low": float(bar["l"]),
+                "close": float(bar["c"]),
+                "volume": float(bar.get("v") or 0),
+            }
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            continue
+        days.append(day)
+ 
+    if len(days) == 0:
+        return [], "No prices found for " + ticker + ". Check the ticker."
+ 
+    stock_cache[ticker] = (time.time(), days)
+    return days, ""
+ 
+ 
+@app.route("/stocks")
+def stocks():
+    if "user_id" not in session:
+        return redirect("/login")
+ 
+    ticker = request.args.get("ticker", "AAPL").strip().upper()
+    if ticker == "":
+        ticker = "AAPL"
+ 
+    days = []
+    error = ""
+ 
+    if not ticker_is_ok(ticker):
+        error = "That ticker does not look right. Use letters, like AAPL."
+    else:
+        days, error = get_stock_days(ticker)
+ 
+    # These are used by the page. They stay empty if there is no data.
+    latest = None
+    change_text = "-"
+    change_up = True
+    points = ""
+    chart_count = 0
+    chart_start = ""
+    chart_end = ""
+    chart_low = ""
+    chart_high = ""
+    rows = []
+ 
+    if len(days) > 0:
+        last = days[-1]
+        latest = {
+            "date": last["date"],
+            "close_text": format_price(last["close"]),
+            "high_text": format_price(last["high"]),
+            "low_text": format_price(last["low"]),
+            "volume_text": short_number(last["volume"]),
+        }
+ 
+        # How much did the price change since the day before?
+        if len(days) > 1 and days[-2]["close"] > 0:
+            change = last["close"] - days[-2]["close"]
+            percent = change / days[-2]["close"] * 100
+ 
+            sign = "+"
+            if change < 0:
+                sign = "-"
+ 
+            change_text = sign + format_price(abs(change)) + " (" + sign + format_price(abs(percent)) + "%)"
+            change_up = change >= 0
+ 
+        # The chart. The picture is 600 wide and 160 high.
+        # We turn every closing price into a point (x, y) on the picture.
+        chart_days = days[-30:]
+        closes = []
+        for day in chart_days:
+            closes.append(day["close"])
+ 
+        low = min(closes)
+        high = max(closes)
+        spread = high - low
+        count = len(closes)
+ 
+        point_list = []
+        for i in range(count):
+            x = 300
+            if count > 1:
+                x = i * 600 / (count - 1)
+ 
+            y = 80
+            if spread > 0:
+                # A high price goes near the top (a small y)
+                y = 150 - (closes[i] - low) / spread * 140
+ 
+            point_list.append(str(round(x, 1)) + "," + str(round(y, 1)))
+ 
+        if count > 1:
+            points = " ".join(point_list)
+            chart_count = count
+            chart_start = chart_days[0]["date"]
+            chart_end = chart_days[-1]["date"]
+            chart_low = format_price(low)
+            chart_high = format_price(high)
+ 
+        # The list of the latest 10 days, newest first
+        for day in reversed(days[-10:]):
+            rows.append({
+                "date": day["date"],
+                "open_text": format_price(day["open"]),
+                "high_text": format_price(day["high"]),
+                "low_text": format_price(day["low"]),
+                "close_text": format_price(day["close"]),
+                "volume_text": short_number(day["volume"]),
+            })
+ 
+    return render_template(
+        "stocks.html",
+        ticker=ticker,
+        error=error,
+        popular=POPULAR_STOCKS,
+        latest=latest,
+        change_text=change_text,
+        change_up=change_up,
+        points=points,
+        chart_count=chart_count,
+        chart_start=chart_start,
+        chart_end=chart_end,
+        chart_low=chart_low,
+        chart_high=chart_high,
+        rows=rows,
+    )
+
 # =====================================================
 # START THE WEBSITE
 # =====================================================
